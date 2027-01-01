@@ -1046,13 +1046,14 @@ function ic(n){return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+I
 function mig(s){s.cl=1;var C=DAYS0[3].stops,g=-1;s.days.forEach(function(d,i){if(g<0&&(d.stops.indexOf('eye')>=0||d.stops.indexOf('abbey')>=0||d.stops.indexOf('guard')>=0))g=i});
  var x=g>=0?s.days[g].stops.filter(function(k){return C.indexOf(k)<0}):[];s.days.forEach(function(d){d.stops=d.stops.filter(function(k){return C.indexOf(k)<0})});s.pool=(s.pool||[]).filter(function(k){return C.indexOf(k)<0});
  if(g<0){s.days.push({date:DAYS0[3].date,stops:[]});g=s.days.length-1}s.days[g].stops=C.slice();s.days[g].t=DAYS0[3].t;s.days[g].start=DAYS0[3].start;s.days[g].lock=1;s.pool=s.pool.concat(x);s.days=s.days.filter(function(d,i){return d.stops.length||i===g})}
-function fresh(){return {v:1,home:HOME0?cp(HOME0):null,np:2,over:{},cus:{},days:cp(DAYS0),pool:[],done:{},got:{},routes:{},lunch:45,gp:{},tiles:0,upd:0,rv:2,seen:0,wf:'all',cl:1}}
-function load(){try{var s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.v===1){var oc=s.cl;var f=fresh(),k;for(k in f)if(s[k]===undefined)s[k]=f[k];if(s.rv!==2){s.routes={};s.rv=2}if(!oc)mig(s);return s}}catch(e){}return fresh()}
+function hdef(){return {lat:HUB.lat,lng:HUB.lng,label:'Enfield Town Station, London',def:1}}
+function fresh(){return {v:1,home:HOME0?cp(HOME0):hdef(),np:2,over:{},cus:{},days:cp(DAYS0),pool:[],done:{},got:{},routes:{},lunch:45,gp:{},tiles:0,upd:0,rv:2,seen:0,wf:'all',cl:1}}
+function load(){try{var s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.v===1){var oc=s.cl;var f=fresh(),k;for(k in f)if(s[k]===undefined)s[k]=f[k];if(!s.home)s.home=f.home;if(s.rv!==2){s.routes={};s.rv=2}if(!oc)mig(s);return s}}catch(e){}return fresh()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){toast('Sem espaço para salvar no celular.');return false}}
 var UNDO=null;
 function change(msg,fn){UNDO=cp(S);fn();save();draw();toast(msg,'undo','Desfazer')}
 function P(id){
- if(id==='hub')return {id:'hub',n:HUB.n,lat:HUB.lat,lng:HUB.lng,ad:HUB.n};if(id==='home')return S.home?{id:'home',n:'Casa',lat:S.home.lat,lng:S.home.lng,ad:S.home.label}:null;
+ if(id==='hub')return {id:'hub',n:HUB.n,lat:HUB.lat,lng:HUB.lng,ad:HUB.n};if(id==='home')return S.home?{id:'home',n:S.home.def?'Estação Enfield Town':'Casa',lat:S.home.lat,lng:S.home.lng,ad:S.home.label}:null;
  var b=SEED[id]||S.cus[id];if(!b)return null;var o=cp(b),v=S.over[id],k;if(v)for(k in v)o[k]=v[k];o.id=id;return o}
 function ids(){var a=[];S.days.forEach(function(d){a=a.concat(d.stops)});return a.concat(S.pool)}
 function dayOf(id){for(var i=0;i<S.days.length;i++)if(S.days[i].stops.indexOf(id)>=0)return i;return -1}
@@ -1077,7 +1078,7 @@ function price(p){return !p.pr?'Grátis':(p.from?'desde ':'')+gb(p.pr)}
 var HUB={n:'Enfield Town',lat:51.6521,lng:-0.0794};
 function hubOk(){return !!S.home&&dist(S.home,HUB)<6000}
 function rkey(a,b){return a+'>'+b}
-function route(a,b){var k=rkey(a,b),x=S.routes[k],h,r;if(x)return x;if(ROUTES[k]&&(k.indexOf('home')<0||(HOME0&&S.home&&S.home.lat===HOME0.lat)))return ROUTES[k];
+function route(a,b){var k=rkey(a,b),x=S.routes[k],h,r;if(x)return x;if(S.home&&S.home.def){r=ROUTES[a==='home'?'hub>'+b:b==='home'?a+'>hub':''];if(r)return r}if(ROUTES[k]&&(k.indexOf('home')<0||(HOME0&&S.home&&S.home.lat===HOME0.lat)))return ROUTES[k];
  if(a==='home'&&ROUTES['hub>'+b]&&(h=S.routes['home>hub'])&&hubOk()){r=ROUTES['hub>'+b];return {d:h.d+r.d+5,a:h.a.concat(r.a)}}
  if(b==='home'&&ROUTES[a+'>hub']&&(h=S.routes['hub>home'])&&hubOk()){r=ROUTES[a+'>hub'];return {d:h.d+r.d+5,a:r.a.concat(h.a)}}
  return null}
@@ -1219,10 +1220,10 @@ function vDia(M){
  if(miss.length)h+='<div class="note"><div>'+(miss.length===1?'1 trecho está':miss.length+' trechos estão')+' com tempo estimado. Calcule no Wi-Fi para ver ônibus e ruas.<br><button data-a="calcday">Calcular agora</button></div></div>';
  if(PREVIEW)h+='<div class="note"><div>Prévia: a busca de lugares, o GPS e o recálculo só funcionam na versão publicada.</div></div>';h+=lineAlert(d);
  if(V.edit)h+=editor(d);
- if(!S.seen)h+='<div class="note"><div><strong>Primeira vez em Londres?</strong> Veja em fotos como pagar, achar a plataforma e descer no ponto certo. Dá para praticar tocando.<br><button data-a="tube">Ver agora</button> &nbsp; <button data-a="seen">Já sei</button></div></div>';h+='<div class="tl">';
+ if(S.home.def)h+='<div class="note"><div><strong>Saindo da estação Enfield Town.</strong> Coloque o endereço de onde vocês vão ficar para o trajeto começar na porta.<br><button data-a="casa">Colocar endereço</button></div></div>';if(!S.seen)h+='<div class="note"><div><strong>Primeira vez em Londres?</strong> Veja em fotos como pagar, achar a plataforma e descer no ponto certo. Dá para praticar tocando.<br><button data-a="tube">Ver agora</button> &nbsp; <button data-a="seen">Já sei</button></div></div>';h+='<div class="tl">';
  o.forEach(function(e,x){
-  if(e.k==='home')h+='<div class="rw"><div class="tm">'+hm(e.t)+'</div><div class="tk"><span class="dt"></span></div><div class="st"><h3>Sair de casa</h3></div></div>';
-  else if(e.k==='end'){if(d.stops.length)h+='<div class="rw"><div class="tm">'+hm(e.t)+'</div><div class="tk"><span class="dt"></span></div><div class="st"><h3>De volta em casa</h3></div></div>'}
+  if(e.k==='home')h+='<div class="rw"><div class="tm">'+hm(e.t)+'</div><div class="tk"><span class="dt"></span></div><div class="st"><h3>'+(S.home.def?'Sair da estação Enfield Town':'Sair de casa')+'</h3></div></div>';
+  else if(e.k==='end'){if(d.stops.length)h+='<div class="rw"><div class="tm">'+hm(e.t)+'</div><div class="tk"><span class="dt"></span></div><div class="st"><h3>'+(S.home.def?'De volta a Enfield Town':'De volta em casa')+'</h3></div></div>'}
   else if(e.k==='leg'){var r=route(e.a,e.b),k=rkey(e.a,e.b),on=V.open[k];
    h+='<div class="rw"><div></div><div class="tk">'+segs(r)+'</div><div class="lg'+(on?' on':'')+'"><button data-a="leg" data-k="'+esc(k)+'" aria-expanded="'+!!on+'"><span class="chs">'+(r?r.a.map(chip).join(''):'<span class="ch wk">Tempo estimado</span>')+(r&&resumo(r)?'<small class="rz">'+esc(resumo(r))+'</small>':'')+'</span><span class="dur">'+du(e.t1-e.t0)+'</span><span class="cv">'+ic('dn').replace('class="i"','class="i cv"')+'</span></button>'+(on?'<div class="dt2">'+(r?r.a.map(function(l,i){return stepHtml(l,i,r,e)}).join(''):'<div>Distância em linha reta: '+mt(dist(P(e.a),P(e.b)))+'. A rota detalhada aparece depois de calcular com internet.</div>')+'<button class="bt" data-a="live" data-k="'+esc(k)+'">Abrir ao vivo no Google Maps</button></div>':'')+'</div></div>'}
   else if(e.k==='lunch')h+='<div class="rw"><div class="tm">'+hm(e.t0)+'</div><div class="tk"><div class="seg"><b class="wk" style="flex:1"></b></div></div><div class="st"><h3>Almoço por perto</h3><div class="m">'+du(e.t1-e.t0)+' reservados</div><button class="bt" style="min-height:42px;padding:7px 16px;margin-top:8px" data-a="near" data-k="food|'+esc(o[x-1].id)+'">'+ic('food')+'Ver onde comer</button></div></div>';
@@ -1233,7 +1234,7 @@ function vDia(M){
  if(!d.stops.length)M.insertAdjacentHTML('beforeend','<div class="pad"><button class="bt p w100" data-a="add">Adicionar lugar</button></div>');
  MINI=mkMap('mm',false);dayOn(MINI,d)}
 function editor(d){return '<div class="ed">'+d.stops.map(function(x,i){return '<div class="er"><span>'+(i+1)+'. '+esc(P(x).n)+'</span><button class="ib" data-a="mv" data-k="'+i+',-1" aria-label="Subir"'+(i?'':' disabled style="opacity:.25"')+'>'+ic('up')+'</button><button class="ib" data-a="mv" data-k="'+i+',1" aria-label="Descer"'+(i<d.stops.length-1?'':' disabled style="opacity:.25"')+'>'+ic('dn')+'</button></div>'}).join('')+
- '<div><label for="ehs" style="margin-top:2px">Saída de casa</label><input id="ehs" type="time" value="'+hm(mn(d.start))+'" data-c="start"></div>'+
+ '<div><label for="ehs" style="margin-top:2px">Saída</label><input id="ehs" type="time" value="'+hm(mn(d.start))+'" data-c="start"></div>'+
  '<button class="bt b" data-a="order">Achar a melhor ordem</button><div class="b2"><button class="bt" data-a="add">Adicionar lugar</button><button class="bt" data-a="lunch">'+(d.nolunch?'Incluir almoço':'Tirar almoço')+'</button></div><button class="bt" data-a="lockday">'+(d.lock?'Liberar este dia para replanejar':'Fixar este dia')+'</button><button class="bt" data-a="recalcday">Atualizar trajetos deste dia</button></div>'}
 function wxTxt(date){var w=WX&&WX[date];if(!w)return '';return 'Previsão: '+w[0]+'° a '+w[1]+'°, '+(w[2]>=60?'chuva provável ('+w[2]+'%). Leve guarda-chuva.':w[2]>=30?'pode chover ('+w[2]+'%).':'pouca chance de chuva.')}
 function lineAlert(d){if(!LS)return '';var t=ds(new Date());if(d.date!==t)return '';var u={};plan(d).forEach(function(e){if(e.k==='leg'){var r=route(e.a,e.b);if(r)r.a.forEach(function(l){if(l.l&&LS[l.l])u[l.l]=LS[l.l]})}});var k=Object.keys(u);return k.length?'<div class="note bad"><div>'+k.map(function(x){return '<strong>'+esc(x)+'</strong>: '+esc(u[x])}).join('<br>')+'<br><button data-a="recalcday">Buscar outro caminho</button></div></div>':''}
@@ -1310,7 +1311,7 @@ function dayOn(m,d,core){
  for(i=0;i<a.length-1;i++){var r=route(a[i],a[i+1]);if(r)r.a.forEach(function(l,j){line(m.G,l);if(big&&l.m!=='w'&&l.g){var g=dec(l.g);[[g[0],l.f],[g[g.length-1],l.t]].forEach(function(z){L.marker(z[0],{icon:L.divIcon({className:'',html:'<div class="stn"></div>',iconSize:[14,14]})}).addTo(m.G).bindPopup(esc(z[1]))})}});
   else L.polyline([[P(a[i]).lat,P(a[i]).lng],[P(a[i+1]).lat,P(a[i+1]).lng]],{color:'#5a627a',weight:3,dashArray:'6 8',interactive:false}).addTo(m.G)}
  d.stops.forEach(function(x,i){var p=P(x);pts.push([p.lat,p.lng]);var k=pinAt(m.G,p,'<b>'+(i+1)+'</b>','',big?(p.s||p.n):null);if(big)k.on('click',function(){focusStop(i,true)})});
- var H=P('home');pinAt(m.G,H,ic('home'),'hm',big?'Casa':null);
+ var H=P('home');pinAt(m.G,H,ic('home'),'hm',big?H.n:null);
  var all=pts.concat([[H.lat,H.lng]]),b=pts.length&&(core!==false)?pts:all;
  if(b.length)m.fitBounds(L.latLngBounds(b),{paddingTopLeft:big?[40,225]:[30,(m===MINI?$('#top').offsetHeight:0)+46],paddingBottomRight:big?[90,215]:[30,20],maxZoom:17,animate:false})}
 function vMapa(M){var d=S.days[V.d];
@@ -1383,7 +1384,7 @@ function guide(){var d=S.days[V.d],g=gsteps(d),i=Math.min(S.gp[gk(d)]||0,g.lengt
  else if(s.k==='s'){var p=P(s.e.id);t='Parada '+(s.e.i+1)+' de '+d.stops.length;b='<h2>'+esc(p.n)+'</h2><p><strong>'+price(p)+'</strong>. Fique até '+hm(s.e.t1)+'.</p>'+(p.tip?'<p>'+esc(p.tip)+'</p>':'')+'<button class="bt w100" data-a="pl" data-k="'+esc(s.e.id)+'">Ver horário, ingresso e detalhes</button>'}
  else if(s.k==='a'){t='Almoço';b='<h2>Pausa para comer</h2><p>Retome até '+hm(s.e.t1)+'.</p><button class="bt w100" data-a="near" data-k="food|'+esc(g[i-1].e.id||'home')+'">'+ic('food')+'Ver onde comer</button>'}
  else{t='Fim do dia';b='<h2>Vocês chegaram</h2><p>'+dn(V.d)+' concluído.</p>'}
- var nx=n?(n.k==='b'?(n.l.m==='bus'?'pegar o ônibus '+n.l.l:'pegar a linha '+n.l.l):n.k==='l'?(n.l.m==='w'?'andar '+n.l.d+' min':'descer em '+legName(n.l,n.i,n.r,n.e).t):n.k==='s'?P(n.e.id).n:n.k==='a'?'almoço':n.k==='f'?'casa':P(n.e.b).n):'';
+ var nx=n?(n.k==='b'?(n.l.m==='bus'?'pegar o ônibus '+n.l.l:'pegar a linha '+n.l.l):n.k==='l'?(n.l.m==='w'?'andar '+n.l.d+' min':'descer em '+legName(n.l,n.i,n.r,n.e).t):n.k==='s'?P(n.e.id).n:n.k==='a'?'almoço':n.k==='f'?(S.home.def?'Enfield Town':'casa'):P(n.e.b).n):'';
  G.innerHTML='<div class="gt" style="--c:'+c+';--ct:'+ct+'"><span class="sg">'+esc(t)+'</span><span>'+(i+1)+'/'+g.length+'</span><button class="ib" data-a="gx" aria-label="Fechar guia">'+ic('x')+'</button></div><div id="gm"></div><div class="gq"><button class="mbt wc" data-a="wcnow" aria-label="Banheiro mais perto">'+ic('wc')+'</button><button class="mbt" data-a="lost" aria-label="Estou perdido">'+ic('lost')+'</button></div><div class="gb"><div class="gp">'+g.map(function(x,q){return '<i class="'+(q<=i?'on':'')+'"></i>'}).join('')+'</div>'+b+(nx?'<p class="nx">Depois: '+esc(nx)+'</p>':'')+'<div class="gn"><button class="bt" data-a="gp" aria-label="Passo anterior"'+(i?'':' disabled')+'>'+ic('bk')+'</button><button class="bt p" data-a="gn">'+(n?(s.k==='s'?'Visitado, seguir':s.k==='b'?'Embarquei':s.k==='l'&&s.l.m!=='w'?'Desci':s.k==='l'?'Cheguei':'Seguir'):'Encerrar')+'</button></div></div>';
  G.className='on';GM=drop(GM);$('#gm').style.bottom=Math.max(0,$('#gd .gb').offsetHeight-22)+'px';GM=mkMap('gm',true);
  var F=null;if(s.k==='l'||s.k==='b'){s.r.a.forEach(function(l){if(l!==s.l)line(GM.G,l).setStyle({opacity:.45})});F=line(GM.G,s.l,1)}
@@ -1461,13 +1462,14 @@ function prepare(){
  var all_=S.days.map(function(d,i){return i});
  calc(all_,false).then(function(){var T=need(),n=0,by=0,bad=0,q=T.slice();
   function w(){var k=q.shift();if(!k)return Promise.resolve();var a=k.split('/');return tget(a[0],a[1],a[2],'dl').then(function(b){by+=b>1?b:0},function(){bad++}).then(function(){n++;var e=$('#pb'),t=$('#pt');if(e){e.style.width=n/Math.max(1,T.length)*100+'%';t.textContent='Mapa: '+n+' de '+T.length+' partes, '+(by/1048576).toFixed(0)+' MB'}return w()})}
-  return Promise.all([w(),w(),w(),w()]).then(function(){if(bad<=T.length/10){S.tiles=T.length-bad;S.tn=T.length;save()}draw();
+  return Promise.all([w(),w(),w(),w()]).then(function(){var t=$('#pt');if(t)t.textContent='Conferindo se o app ficou guardado…';return guardado()}).then(function(G){if(bad<=T.length/10){S.tiles=T.length-bad;S.tn=T.length;save()}draw();
+   if(!G){sheet('Ainda não funciona sem internet','<p>Este navegador não guardou o app. No iPhone, abra pelo Safari, adicione à Tela de Início e repita pelo ícone.</p><div class="bs"><button class="bt p" data-a="prep">Tentar de novo</button></div>');return}
    sheet(bad?'Faltou uma parte':'Pronto para usar sem internet',bad?'<p>'+bad+' de '+T.length+' partes do mapa não baixaram. Tente de novo no Wi-Fi.</p><div class="bs"><button class="bt p" data-a="prep">Tentar de novo</button></div>':'<p>Mapa de ruas, trajetos, horários e preços estão salvos neste celular.</p><p>Teste antes de sair: ligue o modo avião e abra o app pelo ícone.</p><div class="bs"><button class="bt p" data-a="close">Entendi</button></div>')})})}
 function settings(){var ms=0;S.days.forEach(function(d){ms+=missing(d).length});
  sheet('Ajustes','<div class="bs" style="margin-top:6px"><button class="bt b" data-a="tube">Como andar de metrô e ônibus, com fotos</button><button class="bt" data-a="lost">Estou perdido</button></div><h3 class="h4" style="margin-top:8px">Usar sem internet</h3><p>O centro de Londres, Hampstead, Enfield e Bethlem já vêm com ruas, prédios e lugares dentro do app. '+(ms?ms+' trechos sem rota calculada.':'Todos os trajetos estão salvos.')+'</p><div class="bs"><button class="bt p" data-a="prep">'+'Baixar o que falta'+'</button><button class="bt" data-a="recalc">Recalcular todos os trajetos</button><button class="bt" data-a="replan">Replanejar tudo</button></div>'+
  '<label for="sp">Pessoas</label><input id="sp" type="number" min="1" max="9" inputmode="numeric" value="'+S.np+'" data-c="np"><label for="sl">Pausa para almoço (min)</label><input id="sl" type="number" min="0" max="180" step="5" inputmode="numeric" value="'+S.lunch+'" data-c="lunch">'+
  '<label for="hq">Casa</label><p style="margin:0 0 6px;color:var(--mut)">'+esc(S.home?S.home.label:'')+'</p><input id="hq" type="text" placeholder="Trocar endereço" autocomplete="off"><div id="hr"></div><div class="bs"><button class="bt" data-a="hfind">Buscar endereço</button></div>'+
- '<h3 class="h4">Cópia do roteiro</h3><p>Leve o roteiro para outro celular ou guarde uma cópia. Ela inclui o endereço da casa.</p><div class="bs"><button class="bt" data-a="exp">Copiar roteiro</button><button class="bt" data-a="imp">Colar roteiro</button><button class="bt r" data-a="reset">Voltar ao roteiro original</button></div><p style="color:var(--mut);font-size:14px">Versão 2.5. Trajetos: Transport for London. Mapa: OpenStreetMap e OpenFreeMap. Busca: Nominatim. Previsão: Open-Meteo.</p><div class="bs"><button class="bt" data-a="cred">Créditos das fotos</button></div>')}
+ '<h3 class="h4">Cópia do roteiro</h3><p>Leve o roteiro para outro celular ou guarde uma cópia. Ela inclui o endereço da casa.</p><div class="bs"><button class="bt" data-a="exp">Copiar roteiro</button><button class="bt" data-a="imp">Colar roteiro</button><button class="bt r" data-a="reset">Voltar ao roteiro original</button></div><p style="color:var(--mut);font-size:14px">Versão 2.6. Trajetos: Transport for London. Mapa: OpenStreetMap e OpenFreeMap. Busca: Nominatim. Previsão: Open-Meteo.</p><div class="bs"><button class="bt" data-a="cred">Créditos das fotos</button></div>')}
 function hfind(){var q=$('#hq').value.trim(),R=$('#hr');if(!q)return;if(!ONL){R.innerHTML='<p>Precisa de internet para achar o endereço.</p>';return}R.innerHTML='<p>Buscando…</p>';geo(q,5).then(function(a){V.hres=a;R.innerHTML=a.length?a.map(function(x,i){return '<button class="rs" data-a="hset" data-k="'+i+'">'+esc(x.display_name)+'</button>'}).join(''):'<p>Não achei. Tente só o código postal.</p>'},function(){R.innerHTML='<p>A busca não respondeu. Tente de novo.</p>'})}
 function setHome(h){var f=!S.home;S.home=h;Object.keys(S.routes).forEach(function(k){if(k.indexOf('home')>=0)delete S.routes[k]});save();close_();draw();calc(S.days.map(function(d,i){return i}),false)}
 
@@ -1517,7 +1519,7 @@ newday:function(){var u={};S.days.forEach(function(d){u[d.date]=1});sheet('Novo 
 nday:function(k){change('Dia criado.',function(){S.days.push({date:k,t:'Dia livre',start:'09:00',stops:[]});for(var i=0;i<S.days.length;i++)if(S.days[i].date===k)V.d=i});close_();draw()},
 replan:replanSheet,rpd:function(k){V.rp.use[k]=!V.rp.use[k];rpDraw()},rpm:function(k){V.rp.mx=+k;rpDraw()},rpgo:rpGo,
 rpok:function(){var n=V.prop;change('Novo plano em uso.',function(){var keep=[];S.days.forEach(function(d){if(d.lock){keep.push(d);return}var f=d.stops.filter(function(x){return S.done[x]});if(f.length)keep.push({date:d.date,t:d.t,start:d.start,stops:f,nolunch:d.nolunch})});n.forEach(function(d){var k=keep.filter(function(x){return x.date===d.date})[0];if(k)k.stops=k.stops.concat(d.stops);else keep.push(d)});S.days=keep;S.pool=S.pool.filter(function(x){return dayOf(x)<0});S.gp={};sortDays();V.d=0});close_();V.tab='dia';draw();auto(true)},
-prep:prepare,hfind:hfind,hset:function(k){var x=V.hres[+k];setHome({lat:+(+x.lat).toFixed(5),lng:+(+x.lon).toFixed(5),label:x.display_name})},
+prep:prepare,casa:function(){sheet('Onde vocês vão ficar?','<p>Todo roteiro passa a sair desse endereço e voltar para ele. Ele fica salvo só neste aparelho.</p><label for="hq">Endereço ou código postal</label><input id="hq" type="text" autocomplete="off" placeholder="Rua, número e código postal"><div id="hr"></div><div class="bs"><button class="bt p" data-a="hfind">Buscar endereço</button></div>')},hfind:hfind,hset:function(k){var x=V.hres[+k];setHome({lat:+(+x.lat).toFixed(5),lng:+(+x.lon).toFixed(5),label:x.display_name})},
 exp:function(){var t=JSON.stringify(S);function no(){sheet('Copiar roteiro','<p>Selecione e copie o texto.</p><textarea rows="7" readonly>'+esc(t)+'</textarea>')}if(navigator.clipboard)navigator.clipboard.writeText(t).then(function(){toast('Roteiro copiado. Cole no outro celular.')},no);else no()},
 imp:function(){sheet('Colar roteiro','<p>Isto troca o roteiro deste celular pelo que você colar.</p><textarea id="it" rows="7" aria-label="Texto do roteiro"></textarea><div class="bs"><button class="bt p" data-a="impok">Usar este roteiro</button></div>')},
 impok:function(){var j=null;try{j=JSON.parse($('#it').value)}catch(e){}if(!j||j.v!==1||!Array.isArray(j.days)){toast('Esse texto não é um roteiro copiado daqui.');return}change('Roteiro trocado.',function(){S=j});close_()},
@@ -1538,8 +1540,14 @@ var RZ=null;window.addEventListener('resize',function(){clearTimeout(RZ);RZ=setT
 
 /* ---------- início ---------- */
 var PREVIEW=!PUB;
+function fromHash(){var m=/casa=(-?[\d.]+),(-?[\d.]+),([^&]*)/.exec(location.hash),h;if(!m)return null;h={lat:+m[1],lng:+m[2],label:decodeURIComponent(m[3])};try{history.replaceState(null,'',location.pathname)}catch(e){}if(S.home&&!S.home.def&&S.home.lat===h.lat&&S.home.lng===h.lng)return null;Object.keys(S.routes).forEach(function(k){if(k.indexOf('home')>=0)delete S.routes[k]});S.home=h;save();return h}
+window.addEventListener('hashchange',function(){var h=fromHash();if(h){setHome(h);toast('Casa salva neste aparelho.')}});
+/* o app só diz que está pronto depois de conferir que foi mesmo guardado */
+function guardado(){if(!PUB)return Promise.resolve(true);if(!('serviceWorker' in navigator)||!window.caches)return Promise.resolve(false);
+ function ok(){return navigator.serviceWorker.getRegistration().then(function(r){if(!r||!r.active)return false;var b=new URL('./',location.href).href;return Promise.all(['index.html','mapa.js','fotos/pagar.jpg'].map(function(u){return caches.match(b+u)})).then(function(x){return x.every(Boolean)})})}
+ return navigator.serviceWorker.register('sw.js').then(function(){var n=0;return new Promise(function(r){(function t(){ok().then(function(v){if(v||n++>40)r(v);else setTimeout(t,1000)},function(){r(false)})})()})},function(){return false})}
 (function(){S=load();if(PREVIEW)ONL=false;
- var m=/casa=(-?[\d.]+),(-?[\d.]+),([^&]*)/.exec(location.hash);if(m){var h={lat:+m[1],lng:+m[2],label:decodeURIComponent(m[3])};if(!S.home||S.home.lat!==h.lat){S.home=h;save()}try{history.replaceState(null,'',location.pathname)}catch(e){}}
+ fromHash();
  var t=ds(new Date()),td=-1,nd=-1;S.days.forEach(function(d,i){if(d.date===t)td=i;if(nd<0&&!dayDone(d))nd=i});V.d=td>=0?td:Math.max(0,nd);
  draw();live();
  if(PUB&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
